@@ -17,6 +17,13 @@ public class GeneralConfig
 	public static StellarViewConfigValue.IntValue observer_latitude;
 	public static StellarViewConfigValue.IntValue observer_longitude;
 	public static StellarViewConfigValue.IntValue real_time_phase_offset;
+	public static StellarViewConfigValue.IntValue real_time_date_offset_days;
+	public static StellarViewConfigValue.IntValue real_time_annual_offset;
+	public static StellarViewConfigValue.IntValue manual_year;
+	public static StellarViewConfigValue.IntValue manual_month;
+	public static StellarViewConfigValue.IntValue manual_day;
+	public static StellarViewConfigValue.IntValue manual_hour;
+	public static StellarViewConfigValue.IntValue manual_minute;
 	
 	public static StellarViewConfigValue.BooleanValue disable_view_center_rotation;
 	
@@ -72,6 +79,34 @@ public class GeneralConfig
 		real_time_phase_offset = new StellarViewConfigValue.IntValue(client, "client.real_time_phase_offset",
 				0, -180, 180,
 				"Manual calibration of the real-time sky rotation phase in degrees. Adjust until the Sun/moon line up with the real horizon");
+
+		real_time_date_offset_days = new StellarViewConfigValue.IntValue(client, "client.real_time_date_offset_days",
+				0, -100000, 100000,
+				"Shifts the simulated real-time date by this many days (can be fractional usage via manual date below). Set 90 to preview the sky 90 days from now");
+
+		real_time_annual_offset = new StellarViewConfigValue.IntValue(client, "client.real_time_annual_offset",
+				0, -360, 360,
+				"Manual calibration of the seasonal star-sphere alignment in degrees. Adjust until tonight's constellations match the real sky");
+
+		manual_year = new StellarViewConfigValue.IntValue(client, "client.manual_year",
+				0, 0, 9999,
+				"Manual date override (UTC): year. Set 0 to follow the real clock");
+
+		manual_month = new StellarViewConfigValue.IntValue(client, "client.manual_month",
+				1, 1, 12,
+				"Manual date override (UTC): month, only used when manual_year > 0");
+
+		manual_day = new StellarViewConfigValue.IntValue(client, "client.manual_day",
+				1, 1, 31,
+				"Manual date override (UTC): day of month, only used when manual_year > 0");
+
+		manual_hour = new StellarViewConfigValue.IntValue(client, "client.manual_hour",
+				-1, -1, 23,
+				"Manual time override (UTC): hour. Set -1 to follow the real clock");
+
+		manual_minute = new StellarViewConfigValue.IntValue(client, "client.manual_minute",
+				-1, -1, 59,
+				"Manual time override (UTC): minute, only used when manual_hour >= 0");
 
 		
 		disable_view_center_rotation = new StellarViewConfigValue.BooleanValue(client, "client.disable_view_center_rotation", 

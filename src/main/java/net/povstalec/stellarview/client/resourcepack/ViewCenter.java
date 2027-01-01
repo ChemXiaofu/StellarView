@@ -410,7 +410,8 @@ public class ViewCenter
 			double rotation = 2 * Math.PI * getTimeOfDay(partialTicks) + Math.PI;
 			
 			if(viewObject.orbitInfo() != null)
-				rotation -= viewObject.orbitInfo().meanAnomaly(this.ticks % viewObject.orbitInfo().orbitalPeriod().ticks(), tickDifference() * partialTicks);
+				rotation -= viewObject.orbitInfo().meanAnomaly(this.ticks % viewObject.orbitInfo().orbitalPeriod().ticks(), tickDifference() * partialTicks)
+						+ Math.toRadians(GeneralConfig.use_real_time.get() ? GeneralConfig.real_time_annual_offset.get() : 0);
 			
 			stack.mulPose(Axis.YP.rotation((float) getAxisRotation().yAxis()));
 			stack.mulPose(Axis.ZP.rotation((float) getAxisRotation().zAxis()));

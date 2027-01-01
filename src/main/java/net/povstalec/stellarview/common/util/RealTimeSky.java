@@ -3,6 +3,8 @@ package net.povstalec.stellarview.common.util;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 
+import net.povstalec.stellarview.common.config.GeneralConfig;
+
 /**
  * Maps the real-world clock onto Stellar View's tick-based astronomy simulation.
  *
@@ -16,6 +18,9 @@ import java.time.ZonedDateTime;
  *   1 real day = 2 304 000 / 365.25 ≈ 6308.02 ticks (orbital motion)
  * and the daily (spin) rotation uses the view center's rotation period
  * (24000 ticks for the Overworld) per real solar day, offset by the observer's longitude.
+ *
+ * The effective date/time can be overridden (manual date/time or day offset),
+ * which is useful both for previewing other dates and for calibration.
  */
 public class RealTimeSky
 {
@@ -39,20 +44,56 @@ public class RealTimeSky
 	private static final long EPOCH_MILLIS = ZonedDateTime.of(2026, 7, 6, 0, 0, 0, 0, ZoneOffset.UTC).toInstant().toEpochMilli();
 	
 	/**
-	 * @return The orbital tick counter for the current real-world time.
+	 * @return The effective real-world instant in UTC milliseconds, honoring the
+	 *         manual date/time overrides and the day offset from the config.
+	 */
+	public static long effectiveMillis()
+	{
+		ZonedDateTime now = ZonedDateTime.now(ZoneOffset.UTC);
+		
+		int year = GeneralConfig.manual_year.get();
+		if(year > 0)
+		{
+			int month = GeneralConfig.manual_month.get();
+			int day = GeneralConfig.manual_day.get();
+			
+			try
+			{
+				now = ZonedDateTime.of(year, month, day, now.getHour(), now.getMinute(), now.getSecond(), 0, ZoneOffset.UTC);
+			}
+			catch(Exception e) {} // Invalid date (e.g. Feb 30th) falls back to the real clock
+		}
+		
+		int hour = GeneralConfig.manual_hour.get();
+		if(hour >= 0)
+		{
+			int minute = GeneralConfig.manual_minute.get();
+			minute = (minute >= 0 && minute <= 59) ? minute : now.getMinute();
+			
+			now = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0);
+		}
+		
+		long millis = now.toInstant().toEpochMilli();
+		millis += GeneralConfig.real_time_date_offset_days.get() * MILLIS_PER_DAY;
+		
+		return millis;
+	}
+	
+	/**
+	 * @return The orbital tick counter for the current effective real-world time.
 	 *         Seasons (star field orientation along the ecliptic, planetary positions)
 	 *         follow the real date.
 	 */
 	public static long orbitalTicks()
 	{
-		return (long) ((System.currentTimeMillis() - EPOCH_MILLIS) * ORBITAL_TICKS_PER_MILLI);
+		return (long) ((effectiveMillis() - EPOCH_MILLIS) * ORBITAL_TICKS_PER_MILLI);
 	}
 	
 	/**
 	 * @param rotationPeriod Ticks per rotation of the view center (e.g. 24000 for the Overworld)
 	 * @param longitudeDegrees Observer longitude, East positive (-180..180)
 	 * @param phaseOffsetDegrees Manual calibration offset in degrees of sky rotation
-	 * @return The daily-rotation tick counter for the current real-world local solar time.
+	 * @return The daily-rotation tick counter for the current effective real-world local solar time.
 	 *         Follows the vanilla convention that dayTime 0 = sunrise (06:00 local apparent solar time).
 	 */
 	public static long dayTicks(long rotationPeriod, double longitudeDegrees, double phaseOffsetDegrees)
@@ -62,7 +103,7 @@ public class RealTimeSky
 		
 		// Local apparent solar time: Earth turns 360° per solar day, so 1° of longitude = 1/360 of a day
 		double longitudeOffsetMillis = longitudeDegrees * MILLIS_PER_DAY / 360.0;
-		long millisNow = System.currentTimeMillis() + (long) longitudeOffsetMillis;
+		long millisNow = effectiveMillis() + (long) longitudeOffsetMillis;
 		
 		// Fraction of the local solar day elapsed since local midnight (0..1)
 		double fractionOfDay = (((millisNow % (long) MILLIS_PER_DAY) + MILLIS_PER_DAY) % MILLIS_PER_DAY) / MILLIS_PER_DAY;

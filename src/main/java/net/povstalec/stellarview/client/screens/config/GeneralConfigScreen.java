@@ -67,6 +67,27 @@ public class GeneralConfigScreen extends Screen
 		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.real_time_phase_offset").append(Component.literal(": ")),
 				Component.literal("°"),
 				this.width, GeneralConfig.real_time_phase_offset));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.real_time_date_offset_days").append(Component.literal(": ")),
+				Component.translatable("gui.stellarview.real_time_date_offset_days.description"),
+				this.width, GeneralConfig.real_time_date_offset_days));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.real_time_annual_offset").append(Component.literal(": ")),
+				Component.literal("°"),
+				this.width, GeneralConfig.real_time_annual_offset));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.manual_year").append(Component.literal(": ")),
+				Component.translatable("gui.stellarview.manual_date.description"),
+				this.width, GeneralConfig.manual_year));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.manual_month").append(Component.literal(": ")),
+				Component.translatable("gui.stellarview.manual_date.description"),
+				this.width, GeneralConfig.manual_month));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.manual_day").append(Component.literal(": ")),
+				Component.translatable("gui.stellarview.manual_date.description"),
+				this.width, GeneralConfig.manual_day));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.manual_hour").append(Component.literal(": ")),
+				Component.translatable("gui.stellarview.manual_time.description"),
+				this.width, GeneralConfig.manual_hour));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.manual_minute").append(Component.literal(": ")),
+				Component.translatable("gui.stellarview.manual_time.description"),
+				this.width, GeneralConfig.manual_minute));
 		
 		this.configList.add(new BooleanConfigEntry(Component.translatable("gui.stellarview.disable_view_center_rotation"),
 				this.width, GeneralConfig.disable_view_center_rotation));

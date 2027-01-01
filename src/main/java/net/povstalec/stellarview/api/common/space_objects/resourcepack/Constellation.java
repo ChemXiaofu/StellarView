@@ -11,11 +11,14 @@ import net.povstalec.stellarview.common.util.*;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 
 public class Constellation extends SpaceObject
 {
+	public static final String NAME = "name";
+	public static final String LINKS = "links";
 	public static final String STAR_TEXTURE = "star_texture";
 	public static final String STARS = "stars";
 	
@@ -27,6 +30,10 @@ public class Constellation extends SpaceObject
 	private ArrayList<StarDefinition> lod2stars = new ArrayList<>();
 	private ArrayList<StarDefinition> lod3stars = new ArrayList<>();
 	
+	private String name = "";
+	private List<List<String>> links = new ArrayList<>();
+	private final HashMap<String, StarDefinition> namedStars = new HashMap<>();
+	
 	@Nullable
 	protected ResourceLocation starTexture;
 	
@@ -36,19 +43,26 @@ public class Constellation extends SpaceObject
 			AxisRotation.CODEC.fieldOf(AXIS_ROTATION).forGetter(Constellation::getAxisRotation),
 			
 			ResourceLocation.CODEC.optionalFieldOf(STAR_TEXTURE).forGetter(constellation -> Optional.of(constellation.starTexture)),
-			StarDefinition.CODEC.listOf().fieldOf(STARS).forGetter(constellation -> new ArrayList<>())
+			StarDefinition.CODEC.listOf().fieldOf(STARS).forGetter(constellation -> new ArrayList<>()),
+			Codec.STRING.optionalFieldOf(NAME, "").forGetter(constellation -> constellation.name),
+			Codec.list(Codec.STRING.listOf()).optionalFieldOf(LINKS, new ArrayList<>()).forGetter(constellation -> constellation.links)
 	).apply(instance, Constellation::new));
 	
 	public Constellation() {}
 	
-	public Constellation(Optional<ParentInfo> parentLocation, Either<SpaceCoords, StellarCoordinates.Equatorial> coords, AxisRotation axisRotation, Optional<ResourceLocation> starTexture, List<StarDefinition> stars)
+	public Constellation(Optional<ParentInfo> parentLocation, Either<SpaceCoords, StellarCoordinates.Equatorial> coords, AxisRotation axisRotation, Optional<ResourceLocation> starTexture, List<StarDefinition> stars, String name, List<List<String>> links)
 	{
 		super(parentLocation, coords, axisRotation);
 		
 		this.starTexture = starTexture.orElse(null);
+		this.name = name;
+		this.links = links;
 		
 		for(StarDefinition star : stars)
 		{
+			if(!star.name().isEmpty())
+				namedStars.put(star.name(), star);
+			
 			switch(StarField.LevelOfDetail.fromDistance(star.maxVisibleDistance()))
 			{
 				case LOD1:
@@ -102,6 +116,22 @@ public class Constellation extends SpaceObject
 	public ArrayList<StarDefinition> lod3stars()
 	{
 		return lod3stars;
+	}
+	
+	public String name()
+	{
+		return name;
+	}
+	
+	public List<List<String>> links()
+	{
+		return links;
+	}
+	
+	@Nullable
+	public StarDefinition getStar(String name)
+	{
+		return namedStars.get(name);
 	}
 	
 	public boolean hasStarField()
@@ -173,6 +203,7 @@ public class Constellation extends SpaceObject
 	
 	public static class StarDefinition implements INBTSerializable<CompoundTag>
 	{
+		public static final String NAME = "name";
 		public static final String RGB = "rgb";
 		public static final String SIZE = "size";
 		public static final String ROTATION = "rotation";
@@ -185,6 +216,7 @@ public class Constellation extends SpaceObject
 		private float size;
 		private double rotation;
 		private long maxVisibleDistance;
+		private String name = "";
 		
 		public static final Codec<StarDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				Codec.either(SpaceCoords.CODEC, StellarCoordinates.Equatorial.CODEC).fieldOf(COORDS).forGetter(starDefinition -> Either.left(starDefinition.coords)),
@@ -192,12 +224,13 @@ public class Constellation extends SpaceObject
 				Codec.SHORT.fieldOf(BRIGHTNESS).forGetter(starDefinition -> starDefinition.brightness),
 				Codec.FLOAT.fieldOf(SIZE).forGetter(starDefinition -> starDefinition.size),
 				Codec.DOUBLE.fieldOf(ROTATION).forGetter(starDefinition -> starDefinition.rotation),
-				Codec.LONG.optionalFieldOf(MAX_VISIBLE_DISTANCE, Long.MAX_VALUE).forGetter(starDefinition -> starDefinition.maxVisibleDistance)
+				Codec.LONG.optionalFieldOf(MAX_VISIBLE_DISTANCE, Long.MAX_VALUE).forGetter(starDefinition -> starDefinition.maxVisibleDistance),
+				Codec.STRING.optionalFieldOf(NAME, "").forGetter(starDefinition -> starDefinition.name)
 		).apply(instance, StarDefinition::new));
 		
 		public StarDefinition() {}
 		
-		public StarDefinition(Either<SpaceCoords, StellarCoordinates.Equatorial> coords, Color.IntRGB rgb, short brightness, float size, double rotation, long maxVisibleDistance)
+		public StarDefinition(Either<SpaceCoords, StellarCoordinates.Equatorial> coords, Color.IntRGB rgb, short brightness, float size, double rotation, long maxVisibleDistance, String name)
 		{
 			if(coords.left().isPresent())
 				this.coords = coords.left().get();
@@ -209,6 +242,7 @@ public class Constellation extends SpaceObject
 			this.size = size;
 			this.rotation = Math.toRadians(rotation);
 			this.maxVisibleDistance = maxVisibleDistance;
+			this.name = name;
 		}
 		
 		public void offsetCoords(SpaceCoords offset)
@@ -244,6 +278,11 @@ public class Constellation extends SpaceObject
 		public long maxVisibleDistance()
 		{
 			return maxVisibleDistance;
+		}
+		
+		public String name()
+		{
+			return name;
 		}
 		
 		//============================================================================================
