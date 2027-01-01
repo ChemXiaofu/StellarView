@@ -13,6 +13,11 @@ public class GeneralConfig
 	public static StellarViewConfigValue.BooleanValue use_game_ticks;
 	public static StellarViewConfigValue.IntValue tick_multiplier;
 	
+	public static StellarViewConfigValue.BooleanValue use_real_time;
+	public static StellarViewConfigValue.IntValue observer_latitude;
+	public static StellarViewConfigValue.IntValue observer_longitude;
+	public static StellarViewConfigValue.IntValue real_time_phase_offset;
+	
 	public static StellarViewConfigValue.BooleanValue disable_view_center_rotation;
 	
 	public static StellarViewConfigValue.IntValue space_region_render_distance;
@@ -51,6 +56,23 @@ public class GeneralConfig
 				"Specifies the max distance at which a Space Region can render");
 
 		
+		
+		use_real_time = new StellarViewConfigValue.BooleanValue(client, "client.use_real_time",
+				false,
+				"Syncs the sky to the real-world date, time and observer location instead of the in-game time (Live Sky mode)");
+		
+		observer_latitude = new StellarViewConfigValue.IntValue(client, "client.observer_latitude",
+				30, -90, 90,
+				"Latitude of the observer in degrees (North positive). Raises the celestial pole to its real altitude above the horizon");
+		
+		observer_longitude = new StellarViewConfigValue.IntValue(client, "client.observer_longitude",
+				116, -180, 180,
+				"Longitude of the observer in degrees (East positive). Offsets the sky rotation to your local apparent solar time");
+		
+		real_time_phase_offset = new StellarViewConfigValue.IntValue(client, "client.real_time_phase_offset",
+				0, -180, 180,
+				"Manual calibration of the real-time sky rotation phase in degrees. Adjust until the Sun/moon line up with the real horizon");
+
 		
 		disable_view_center_rotation = new StellarViewConfigValue.BooleanValue(client, "client.disable_view_center_rotation", 
 				false, 

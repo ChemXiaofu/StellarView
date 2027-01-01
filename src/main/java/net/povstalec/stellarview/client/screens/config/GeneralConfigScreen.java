@@ -56,6 +56,18 @@ public class GeneralConfigScreen extends Screen
 				Component.empty(),
 				this.width, GeneralConfig.tick_multiplier));
 		
+		this.configList.add(new BooleanConfigEntry(Component.translatable("gui.stellarview.use_real_time"),
+				this.width, GeneralConfig.use_real_time));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.observer_latitude").append(Component.literal(": ")),
+				Component.literal("°"),
+				this.width, GeneralConfig.observer_latitude));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.observer_longitude").append(Component.literal(": ")),
+				Component.literal("°"),
+				this.width, GeneralConfig.observer_longitude));
+		this.configList.add(new ConfigList.SliderConfigEntry(Component.translatable("gui.stellarview.real_time_phase_offset").append(Component.literal(": ")),
+				Component.literal("°"),
+				this.width, GeneralConfig.real_time_phase_offset));
+		
 		this.configList.add(new BooleanConfigEntry(Component.translatable("gui.stellarview.disable_view_center_rotation"),
 				this.width, GeneralConfig.disable_view_center_rotation));
 		

@@ -40,6 +40,7 @@ import net.povstalec.stellarview.client.render.level.util.StellarViewSkyEffects;
 import net.povstalec.stellarview.client.resourcepack.effects.MeteorEffect;
 import net.povstalec.stellarview.common.config.GeneralConfig;
 import net.povstalec.stellarview.common.util.AxisRotation;
+import net.povstalec.stellarview.common.util.RealTimeSky;
 import net.povstalec.stellarview.common.util.SpaceCoords;
 
 public class ViewCenter
@@ -382,7 +383,10 @@ public class ViewCenter
 		if(updateTicks)
 		{
 			this.oldTicks = this.ticks;
-			this.ticks = GeneralConfig.tick_multiplier.get() * (GeneralConfig.use_game_ticks.get() ? level.getGameTime() : level.getDayTime());
+			if(GeneralConfig.use_real_time.get())
+				this.ticks = RealTimeSky.orbitalTicks();
+			else
+				this.ticks = GeneralConfig.tick_multiplier.get() * (GeneralConfig.use_game_ticks.get() ? level.getGameTime() : level.getDayTime());
 		}
 		this.starBrightness = LightEffects.starBrightness(this, level, camera, partialTicks);
 		this.dustCloudBrightness = GeneralConfig.dust_clouds.get() ? LightEffects.dustCloudBrightness(this, level, camera, partialTicks) : 0;
@@ -398,7 +402,10 @@ public class ViewCenter
 			if(updateTicks)
 			{
 				this.oldDayTicks = this.dayTicks;
-				this.dayTicks = level.getDayTime();
+				if(GeneralConfig.use_real_time.get())
+					this.dayTicks = RealTimeSky.dayTicks(this.rotationPeriod, GeneralConfig.observer_longitude.get(), GeneralConfig.real_time_phase_offset.get());
+				else
+					this.dayTicks = level.getDayTime();
 			}
 			double rotation = 2 * Math.PI * getTimeOfDay(partialTicks) + Math.PI;
 			
@@ -410,6 +417,8 @@ public class ViewCenter
 			stack.mulPose(Axis.XP.rotation((float) getAxisRotation().xAxis()));
 			
 			stack.mulPose(Axis.YP.rotation((float) rotation));
+			if(GeneralConfig.use_real_time.get())
+				stack.mulPose(Axis.ZP.rotation((float) Math.toRadians(GeneralConfig.observer_latitude.get())));
 			stack.mulPose(Axis.ZP.rotation((float) getZRotation(level, camera, partialTicks)));
 		}
 		
