@@ -417,9 +417,14 @@ public class ViewCenter
 			stack.mulPose(Axis.ZP.rotation((float) getAxisRotation().zAxis()));
 			stack.mulPose(Axis.XP.rotation((float) getAxisRotation().xAxis()));
 			
-			stack.mulPose(Axis.YP.rotation((float) rotation));
+			// The latitude tilt must be applied OUTSIDE the daily rotation (i.e. before the
+			// mulPose call that performs the daily spin), otherwise the celestial pole would
+			// circle around the zenith once per day. The tilt angle is the co-latitude
+			// (90 - latitude), around the east-west axis, so the pole ends up at
+			// altitude = latitude above the northern horizon (-Z in Minecraft world space).
 			if(GeneralConfig.use_real_time.get())
-				stack.mulPose(Axis.ZP.rotation((float) Math.toRadians(GeneralConfig.observer_latitude.get())));
+				stack.mulPose(Axis.XP.rotation((float) Math.toRadians(GeneralConfig.observer_latitude.get() - 90.0)));
+			stack.mulPose(Axis.YP.rotation((float) rotation));
 			stack.mulPose(Axis.ZP.rotation((float) getZRotation(level, camera, partialTicks)));
 		}
 		

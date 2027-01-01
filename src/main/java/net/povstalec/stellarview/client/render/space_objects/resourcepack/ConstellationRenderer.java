@@ -24,7 +24,6 @@ import net.povstalec.stellarview.client.util.StarData;
 import net.povstalec.stellarview.common.config.GeneralConfig;
 import net.povstalec.stellarview.common.util.AxisRotation;
 import net.povstalec.stellarview.common.util.SpaceCoords;
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -139,17 +138,22 @@ public class ConstellationRenderer<T extends Constellation> extends SpaceObjectR
 	
 	private void renderLines(ViewCenter viewCenter, PoseStack stack, float brightness)
 	{
-		Matrix4f pose = stack.last().pose();
-		Matrix3f normalMatrix = new Matrix3f(pose);
-		int alpha = (int) Mth.clamp(brightness * 230.0F, 4.0F, 230.0F);
+		int alpha = (int) Mth.clamp(brightness * 220.0F, 10.0F, 220.0F);
 		
+		// Draw each link as a thin ribbon quad lying in the plane tangent to the sky sphere
+		// (like a planetarium chart line), using the plain position_color shader. This avoids
+		// the special vertex semantics (and core-profile line width limits) of rendertype_lines.
+		RenderSystem.enableBlend();
+		RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
 		RenderSystem.disableCull();
-		RenderSystem.setShader(GameRenderer::getRendertypeLinesShader);
-		RenderSystem.lineWidth(2.0F);
+		RenderSystem.setShader(GameRenderer::getPositionColorShader);
 		
+		Matrix4f pose = stack.last().pose();
 		Tesselator tesselator = Tesselator.getInstance();
 		BufferBuilder builder = tesselator.getBuilder();
-		builder.begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
+		builder.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+		
+		final float halfWidth = 0.55F; // ~0.3 degrees on the radius-100 sky sphere
 		
 		for(List<String> link : renderedObject.links())
 		{
@@ -168,16 +172,37 @@ public class ConstellationRenderer<T extends Constellation> extends SpaceObjectR
 			if(a == null || b == null)
 				continue;
 			
-			Vector3f normal = new Vector3f(b).sub(a).normalize();
+			Vector3f dir = new Vector3f(b).sub(a);
+			float length = dir.length();
+			if(length < 1.0E-4F)
+				continue;
+			dir.div(length);
 			
-			builder.vertex(pose, a.x(), a.y(), a.z()).color(255, 255, 255, alpha).normal(normalMatrix, normal.x(), normal.y(), normal.z()).endVertex();
-			builder.vertex(pose, b.x(), b.y(), b.z()).color(255, 255, 255, alpha).normal(normalMatrix, normal.x(), normal.y(), normal.z()).endVertex();
+			Vector3f mid = new Vector3f(a).add(b).normalize();
+			Vector3f perp = new Vector3f(dir).cross(mid);
+			float perpLength = perp.length();
+			if(perpLength < 1.0E-6F)
+				continue; // Degenerate: segment points along the radial direction
+			perp.mul(halfWidth / perpLength);
+			
+			Vector3f a1 = new Vector3f(a).add(perp);
+			Vector3f a2 = new Vector3f(a).sub(perp);
+			Vector3f b1 = new Vector3f(b).add(perp);
+			Vector3f b2 = new Vector3f(b).sub(perp);
+			
+			builder.vertex(pose, a1.x, a1.y, a1.z).color(255, 255, 255, alpha).endVertex();
+			builder.vertex(pose, a2.x, a2.y, a2.z).color(255, 255, 255, alpha).endVertex();
+			builder.vertex(pose, b2.x, b2.y, b2.z).color(255, 255, 255, alpha).endVertex();
+			
+			builder.vertex(pose, a1.x, a1.y, a1.z).color(255, 255, 255, alpha).endVertex();
+			builder.vertex(pose, b2.x, b2.y, b2.z).color(255, 255, 255, alpha).endVertex();
+			builder.vertex(pose, b1.x, b1.y, b1.z).color(255, 255, 255, alpha).endVertex();
 		}
 		
 		BufferUploader.drawWithShader(builder.end());
 		
-		RenderSystem.lineWidth(1.0F);
 		RenderSystem.enableCull();
+		RenderSystem.defaultBlendFunc();
 	}
 	
 	private void collectLabels(ViewCenter viewCenter, PoseStack stack, Matrix4f projectionMatrix, float brightness)
