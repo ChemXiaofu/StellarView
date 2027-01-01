@@ -24,6 +24,7 @@ import net.povstalec.stellarview.client.util.StarData;
 import net.povstalec.stellarview.common.config.GeneralConfig;
 import net.povstalec.stellarview.common.util.AxisRotation;
 import net.povstalec.stellarview.common.util.SpaceCoords;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -139,6 +140,7 @@ public class ConstellationRenderer<T extends Constellation> extends SpaceObjectR
 	private void renderLines(ViewCenter viewCenter, PoseStack stack, float brightness)
 	{
 		Matrix4f pose = stack.last().pose();
+		Matrix3f normalMatrix = new Matrix3f(pose);
 		int alpha = (int) Mth.clamp(brightness * 230.0F, 4.0F, 230.0F);
 		
 		RenderSystem.disableCull();
@@ -168,8 +170,8 @@ public class ConstellationRenderer<T extends Constellation> extends SpaceObjectR
 			
 			Vector3f normal = new Vector3f(b).sub(a).normalize();
 			
-			builder.vertex(pose, a.x(), a.y(), a.z()).color(255, 255, 255, alpha).normal(pose, normal.x(), normal.y(), normal.z()).endVertex();
-			builder.vertex(pose, b.x(), b.y(), b.z()).color(255, 255, 255, alpha).normal(pose, normal.x(), normal.y(), normal.z()).endVertex();
+			builder.vertex(pose, a.x(), a.y(), a.z()).color(255, 255, 255, alpha).normal(normalMatrix, normal.x(), normal.y(), normal.z()).endVertex();
+			builder.vertex(pose, b.x(), b.y(), b.z()).color(255, 255, 255, alpha).normal(normalMatrix, normal.x(), normal.y(), normal.z()).endVertex();
 		}
 		
 		BufferUploader.drawWithShader(builder.end());
